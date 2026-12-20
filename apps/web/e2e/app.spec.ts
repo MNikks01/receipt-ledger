@@ -67,7 +67,8 @@ test("a person completes what could not be read, and rejects what does not belon
   await page.getByText("Add a receipt by hand").click();
   await page.getByLabel("Photo or PDF").setInputFiles(path.join(samples, "faded.jpg"));
   await page.getByRole("button", { name: "Add receipt" }).click();
-  await expect(page.getByText("Receipt added")).toBeVisible();
+  // "Already uploaded" if a run that stopped halfway left it open.
+  await expect(page.getByText(/Receipt added|Already uploaded/)).toBeVisible();
   // A second run on the same stack finds the first one's receipt, already rejected.
   const open = page.getByRole("row").filter({ hasText: "PARKING BELLECOUR" }).filter({ hasText: "To approve" });
   await open.getByRole("link").first().click({ timeout: 30_000 });
