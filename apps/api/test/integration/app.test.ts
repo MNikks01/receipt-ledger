@@ -378,6 +378,14 @@ describe.skipIf(!adminUrl)("receipt-ledger (Postgres, stubbed WhatsApp, OCR and 
       expect(both.map((r) => r.statusCode)).toEqual([200, 409]);
       expect((await send("POST", `/v1/receipts/${second}/approve`, { allowDuplicate: true })).statusCode).toBe(200);
     });
+    it("stops the older copy too, if it is corrected after the newer one was booked", async () => {
+      const older = await ready({ supplier: "Le Zing" });
+      const newer = await ready();
+      expect((await send("POST", `/v1/receipts/${newer}/approve`, {})).statusCode).toBe(200);
+      expect((await send("PUT", `/v1/receipts/${older}`, CORRECTION)).statusCode).toBe(200);
+      expect((await detail(older)).duplicates).toEqual([newer]);
+      expect((await send("POST", `/v1/receipts/${older}/approve`, {})).json()).toMatchObject({ code: "duplicate" });
+    });
     it("no longer counts a rejected receipt as a copy", async () => {
       const first = await ready();
       await send("POST", `/v1/receipts/${first}/reject`, { reason: "Illisible" });

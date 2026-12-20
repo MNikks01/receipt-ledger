@@ -52,7 +52,9 @@ const COLUMNS = `r.id::int, r.status, r.problems, r.read_by AS "readBy", r.note,
   r.category, r.total, r.vat, r.customer,
   (SELECT number FROM entries n WHERE n.receipt_id = r.id) AS "entryNumber",
   (SELECT error FROM outbox o WHERE o.receipt_id = r.id ORDER BY o.id DESC LIMIT 1) AS "messageError"`;
-const DUPLICATES = `ARRAY(SELECT d.id::int FROM receipts d WHERE d.api_key_id = r.api_key_id AND d.id < r.id AND d.status NOT IN ('rejected', 'replaced')
+// Older copies, and for an open receipt also a newer one that is already booked: it may have been approved before this one was corrected.
+const DUPLICATES = `ARRAY(SELECT d.id::int FROM receipts d WHERE d.api_key_id = r.api_key_id AND d.status NOT IN ('rejected', 'replaced')
+  AND (d.id < r.id OR (d.id > r.id AND d.status = 'approved' AND r.status = 'review'))
   AND (d.file_hash = r.file_hash OR (d.issued_on = r.issued_on AND d.total = r.total AND lower(d.supplier) = lower(r.supplier)))
   ORDER BY d.id LIMIT 5) AS duplicates`;
 type Row = Omit<StoredReceipt, "createdAt"> & { createdAt: Date };
