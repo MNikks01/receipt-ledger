@@ -1,0 +1,8 @@
+# Adds a stand-in for Meta that runs on this computer (apps/api/demo/whatsapp.ts):
+# docker compose -f docker-compose.yml -f docker-compose.demo.yml up -d
+services:
+  api:
+    environment: { WHATSAPP_APP_SECRET: demo-secret, WHATSAPP_VERIFY_TOKEN: demo-verify }
+  worker:
+    environment: { WHATSAPP_TOKEN: demo-token, WHATSAPP_BASE_URL: "http://host.docker.internal:3799" }
+    extra_hosts: ["host.docker.internal:host-gateway"]
