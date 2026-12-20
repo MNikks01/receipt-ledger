@@ -31,6 +31,13 @@ describe("OCR on the sample photos", () => {
   });
 });
 
+it("survives a time limit at any moment of the start, and reads the next photo", async () => {
+  // Vitest fails the run on an unhandled rejection, which is what would stop the worker.
+  const image = await photo("fuel.jpg");
+  for (let ms = 1; ms <= 100; ms += 10) await ocrText(image, ms).catch(() => {});
+  expect(read(await ocrText(image)).reading.total).toBe(7200);
+});
+
 describe("parser", () => {
   it.each([
     ["Le 3 décembre 2026", "2026-12-03"],
