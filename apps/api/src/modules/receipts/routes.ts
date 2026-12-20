@@ -51,10 +51,14 @@ export function receiptRoutes(deps: {
   const json = express.json({ limit: "10kb" });
   const missing = { error: REFUSED.missing.error };
 
-  /** The receipt, what approving it would book, and how much VAT that deducts and why. */
+  /** The receipt with its entry: the booked one, or while it is open, what approving it would book and how much VAT that deducts and why. */
   const detail = async (apiKeyId: number, id: number) => {
     const [receipt, company] = await Promise.all([repo.get(apiKeyId, id), companies.get(apiKeyId)]);
     if (!receipt) return null;
+    if (receipt.status !== "review") {
+      const entry = receipt.entryNumber === null ? undefined : await repo.entry(apiKeyId, id);
+      return { ...receipt, deduction: null, lines: entry ? linesOf(entry) : [] };
+    }
     const deduction = previewOf(receipt, company?.name ?? null);
     const lines =
       deduction && isComplete(receipt)

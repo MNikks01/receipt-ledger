@@ -167,7 +167,12 @@ describe.skipIf(!adminUrl)("receipt-ledger (Postgres, stubbed WhatsApp, OCR and 
     expect((await replies())[0]!.body).toBe("Bien reçu : Brasserie des Halles, 81,60 €, 12/12/2026.");
 
     const approved = await send("POST", `/v1/receipts/${second.id}/approve`, {});
-    expect(approved.json()).toMatchObject({ status: "approved", entryNumber: 1, deduction: { vat: 878, reason: "all" } });
+    expect(approved.json()).toMatchObject({
+      status: "approved",
+      entryNumber: 1,
+      deduction: null,
+      lines: [{ debit: 7282 }, { debit: 878 }, { credit: 8160 }],
+    });
     expect((await send("GET", "/v1/exports")).json()).toMatchObject({ pending: { entries: 1, total: 8160, vat: 878 }, exports: [] });
     const made = await send("POST", "/v1/exports");
     expect(made.statusCode).toBe(201);
@@ -403,11 +408,19 @@ describe.skipIf(!adminUrl)("receipt-ledger (Postgres, stubbed WhatsApp, OCR and 
       await send("POST", "/v1/exports");
       expect((await send("GET", "/v1/exports/1/file")).body).toContain("MARTIN\tLéa Martin");
     });
+    it("shows a booked receipt as the ledger holds it, also after the company is renamed", async () => {
+      const id = await ready();
+      const { lines } = (await send("POST", `/v1/receipts/${id}/approve`, {})).json() as Detail;
+      expect(lines).toHaveLength(3);
+      expect((await send("PUT", "/v1/company", { ...COMPANY, name: "Maison Petit", employeeAccount: "421000" })).statusCode).toBe(200);
+      expect((await detail(id)).lines).toEqual(lines);
+    });
     it("tells the employee why a receipt is refused", async () => {
       const id = await ready();
       await replies();
       expect((await send("POST", `/v1/receipts/${id}/reject`, { reason: "Dépense personnelle" })).json()).toMatchObject({
         status: "rejected",
+        lines: [],
       });
       expect((await replies())[0]!.body).toBe("Votre reçu (Le Zinc, 110,00 €, 12/12/2026) a été refusé : Dépense personnelle");
       expect((await send("POST", `/v1/receipts/${id}/reject`, { reason: "x" })).statusCode).toBe(409);

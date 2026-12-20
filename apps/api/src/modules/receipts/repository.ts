@@ -1,6 +1,7 @@
 import type pg from "pg";
 import type { PageQuery } from "../../lib/params.js";
 import { transaction } from "../../lib/tx.js";
+import type { Entry } from "../ledger/entry.js";
 import { deduct, type Deduction, type Vehicle } from "../ledger/vat.js";
 import { rejectedText } from "../whatsapp/texts.js";
 import type { FileType } from "./files.js";
@@ -160,6 +161,16 @@ export class ReceiptRepository {
 
   async get(apiKeyId: number, id: number): Promise<StoredReceipt | undefined> {
     return find(this.pool, apiKeyId, id);
+  }
+
+  /** What was booked for a receipt, as the ledger holds it. */
+  async entry(apiKeyId: number, id: number): Promise<Omit<Entry, "receiptId" | "receiptDate" | "approvedOn" | "label"> | undefined> {
+    const { rows } = await this.pool.query<Omit<Entry, "receiptId" | "receiptDate" | "approvedOn" | "label">>(
+      `SELECT number, expense_account AS "expenseAccount", total, vat, employee_account AS "employeeAccount", employee_code AS "employeeCode",
+         employee_name AS "employeeName" FROM entries WHERE receipt_id = $1 AND api_key_id = $2`,
+      [id, apiKeyId],
+    );
+    return rows[0];
   }
 
   async file(apiKeyId: number, id: number): Promise<{ data: Buffer; type: FileType } | undefined> {

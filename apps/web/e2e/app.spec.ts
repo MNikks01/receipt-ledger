@@ -68,7 +68,9 @@ test("a person completes what could not be read, and rejects what does not belon
   await page.getByLabel("Photo or PDF").setInputFiles(path.join(samples, "faded.jpg"));
   await page.getByRole("button", { name: "Add receipt" }).click();
   await expect(page.getByText("Receipt added")).toBeVisible();
-  await page.getByRole("link", { name: "PARKING BELLECOUR" }).first().click({ timeout: 30_000 });
+  // A second run on the same stack finds the first one's receipt, already rejected.
+  const open = page.getByRole("row").filter({ hasText: "PARKING BELLECOUR" }).filter({ hasText: "To approve" });
+  await open.getByRole("link").first().click({ timeout: 30_000 });
   await expect(page.getByText("VAT is mentioned but its amount could not be read")).toBeVisible();
   await expect(page.getByRole("button", { name: "Approve and book" })).toHaveCount(0);
   await page.getByLabel("Before VAT 1").fill("10,00");

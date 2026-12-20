@@ -79,7 +79,7 @@ export default async function Receipt({ params }: { params: Promise<{ id: string
           )}
         </section>
         <div className="space-y-6">
-          {deduction ? (
+          {receipt.lines.length ? (
             <section className="space-y-3">
               <h2 className="font-semibold">{open ? "The entry" : "What was booked"}</h2>
               <Table head={["Account", "Debit", "Credit"]}>
@@ -94,10 +94,12 @@ export default async function Receipt({ params }: { params: Promise<{ id: string
                   </tr>
                 ))}
               </Table>
-              <p className="text-sm">
-                {WHY[deduction.reason]}
-                {deduction.recoverable ? <strong> {euros(deduction.recoverable)} can still be saved.</strong> : null}
-              </p>
+              {deduction ? (
+                <p className="text-sm">
+                  {WHY[deduction.reason]}
+                  {deduction.recoverable ? <strong> {euros(deduction.recoverable)} can still be saved.</strong> : null}
+                </p>
+              ) : null}
             </section>
           ) : null}
           {open && deduction ? <ApproveForm id={receipt.id} duplicate={receipt.duplicates.length > 0} /> : null}
